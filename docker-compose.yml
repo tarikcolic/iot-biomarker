@@ -1,0 +1,19 @@
+# Local MySQL for development: `docker compose up -d`
+# Matches ConnectionStrings:MonitorDb in monkeyspaw/appsettings.Development.json
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: monkeyspaw-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: monkeyspaw
+      MYSQL_USER: monkeyspaw
+      MYSQL_PASSWORD: monkeyspaw
+    ports:
+      - "3307:3306"
+    volumes:
+      - monkeyspaw-mysql:/var/lib/mysql
+
+volumes:
+  monkeyspaw-mysql:

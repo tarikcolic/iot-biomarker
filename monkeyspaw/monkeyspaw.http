@@ -1,0 +1,33 @@
+@host = http://localhost:5014
+@deviceKey = dev-device-key-volonter-a
+
+### Health
+GET {{host}}/api/health
+
+### Device: check in while paused (readings come only from the ESP32 firmware)
+POST {{host}}/api/device/checkin
+X-Device-Key: {{deviceKey}}
+
+### Dashboard: devices
+GET {{host}}/api/devices
+
+### Dashboard: everything for one device (last 6 h)
+GET {{host}}/api/devices/1/live?hours=6
+
+### Dashboard: pause monitoring
+PUT {{host}}/api/devices/1/monitoring
+Content-Type: application/json
+
+{ "paused": true }
+
+### Dashboard: start a scenario
+POST {{host}}/api/devices/1/sessions
+Content-Type: application/json
+
+{ "scenarioLabel": "rest" }
+
+### Dashboard: alerts
+GET {{host}}/api/alerts?deviceId=1&status=open
+
+### Export for the Python notebook
+GET {{host}}/api/devices/1/export.csv

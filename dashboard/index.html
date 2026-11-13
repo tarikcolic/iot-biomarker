@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="bs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MonkeysPaw Monitor</title>
+  <meta name="description" content="Kontrolna ploča za doktora: puls, RMSSD, SpO₂, temperatura kože, pokret, klasifikacija i upozorenja.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='20' r='7' fill='%232a78d6'/%3E%3Ccircle cx='7' cy='12' r='3.4' fill='%232a78d6'/%3E%3Ccircle cx='12.5' cy='6.5' r='3.4' fill='%232a78d6'/%3E%3Ccircle cx='19.5' cy='6.5' r='3.4' fill='%232a78d6'/%3E%3Ccircle cx='25' cy='12' r='3.4' fill='%232a78d6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="20" r="7"/><circle cx="7" cy="12" r="3.4"/><circle cx="12.5" cy="6.5" r="3.4"/>
+        <circle cx="19.5" cy="6.5" r="3.4"/><circle cx="25" cy="12" r="3.4"/>
+      </svg>
+      <div>
+        <h1>MonkeysPaw</h1>
+        <p class="brand-sub" data-i18n="subtitle"></p>
+      </div>
+    </div>
+
+    <label class="device-picker">
+      <span data-i18n="patient"></span>
+      <select id="deviceSelect"></select>
+    </label>
+
+    <div class="device-status" id="deviceStatus" aria-live="polite">
+      <span class="status-dot" id="deviceDot"></span>
+      <div>
+        <div class="device-status-main" id="deviceStatusText">–</div>
+        <div class="device-status-meta" id="deviceMeta"></div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="conn" id="connStatus"><span class="conn-dot"></span><span id="connText"></span></span>
+      <button class="btn btn-ghost btn-sm" id="langToggle" type="button" aria-label="Language">EN</button>
+      <button class="btn btn-ghost btn-sm btn-icon" id="themeToggle" type="button" aria-label="Theme">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16V2z"/><circle cx="10" cy="10" r="7.25" fill="none" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="alertBanner" class="alert-banner" role="alert" hidden></div>
+
+  <main id="app">
+    <div id="emptyState" class="empty-state" hidden></div>
+
+    <section class="summary" id="summary">
+      <article class="card state-card" id="stateCard">
+        <div class="card-label" data-i18n="currentState"></div>
+        <div class="state-main">
+          <span class="class-swatch" id="stateSwatch"></span>
+          <span class="state-class" id="stateClass">–</span>
+        </div>
+        <p class="state-explain" id="stateExplain"></p>
+        <div class="z-chips" id="stateChips"></div>
+        <div class="state-foot">
+          <div class="confidence" id="stateConfidenceWrap">
+            <span data-i18n="confidence"></span>
+            <div class="meter"><div class="meter-fill" id="stateConfidenceBar"></div></div>
+            <span class="confidence-value" id="stateConfidence"></span>
+          </div>
+          <span class="state-time" id="stateTime"></span>
+        </div>
+      </article>
+
+      <article class="card hero-card">
+        <div class="card-label"><span data-i18n="metric.hr"></span></div>
+        <div class="hero-value"><span id="heroHr">–</span><span class="hero-unit">bpm</span></div>
+        <div class="hero-delta" id="heroHrDelta"></div>
+        <div class="hero-meta" id="heroHrMeta"></div>
+      </article>
+
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="layout">
+      <div class="main-col">
+        <article class="card">
+          <header class="card-head">
+            <h2 data-i18n="trends"></h2>
+            <div class="segmented" id="rangePicker" role="group">
+              <button type="button" data-hours="1">1 h</button>
+              <button type="button" data-hours="6">6 h</button>
+              <button type="button" data-hours="24">24 h</button>
+            </div>
+          </header>
+
+          <div class="timeline-block">
+            <div class="subhead" data-i18n="timeline"></div>
+            <div class="timeline" id="timeline" tabindex="0"></div>
+            <div class="timeline-axis"><span id="timelineStart"></span><span id="timelineEnd"></span></div>
+            <ul class="legend" id="classLegend"></ul>
+          </div>
+
+          <ul class="legend chart-legend">
+            <li><span class="key key-line"></span><span data-i18n="legend.value"></span></li>
+            <li><span class="key key-band"></span><span data-i18n="legend.band"></span></li>
+            <li><span class="key key-threshold"></span><span data-i18n="legend.threshold"></span></li>
+            <li><span class="key key-lowq"></span><span data-i18n="legend.lowq"></span></li>
+          </ul>
+
+          <div class="charts-grid" id="chartsGrid"></div>
+        </article>
+
+        <article class="card">
+          <header class="card-head">
+            <h2 data-i18n="recent"></h2>
+            <a class="btn btn-ghost btn-sm" id="exportLink" href="#" download data-i18n="export"></a>
+          </header>
+          <div class="table-wrap">
+            <table class="readings" id="readingsTable">
+              <thead><tr>
+                <th data-i18n="col.time"></th><th class="num" data-i18n="col.hr"></th><th class="num">RMSSD</th>
+                <th class="num">SpO₂</th><th class="num" data-i18n="col.temp"></th><th class="num" data-i18n="col.motion"></th>
+                <th class="num" data-i18n="col.quality"></th><th data-i18n="col.class"></th><th data-i18n="col.error"></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <aside class="side-col">
+        <article class="card">
+          <header class="card-head"><h2 data-i18n="monitoring"></h2><span class="pill" id="monitoringPill"></span></header>
+          <p class="hint" data-i18n="monitoringHint"></p>
+          <button class="btn btn-block" id="monitoringToggle" type="button"></button>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2 data-i18n="alerts"></h2><span class="count" id="alertCount"></span></header>
+          <ul class="alert-list" id="alertList"></ul>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><h2 data-i18n="scenarios"></h2></header>
+          <div class="active-session" id="activeSession"></div>
+          <form class="session-form" id="sessionForm">
+            <select id="scenarioSelect" aria-label="Scenario"></select>
+            <button class="btn" type="submit" data-i18n="start"></button>
+          </form>
+          <ul class="session-list" id="sessionList"></ul>
+        </article>
+
+        <article class="card">
+          <header class="card-head">
+            <h2 data-i18n="baseline"></h2>
+            <button class="btn btn-ghost btn-sm" id="baselineReset" type="button" data-i18n="reset"></button>
+          </header>
+          <div class="baseline-progress">
+            <div class="meter"><div class="meter-fill" id="baselineBar"></div></div>
+            <span id="baselineText"></span>
+          </div>
+          <table class="baseline-table" id="baselineTable">
+            <thead><tr><th data-i18n="col.metric"></th><th class="num" data-i18n="col.mean"></th><th class="num">SD</th><th class="num">n</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="disclaimer"></p>
+  </footer>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

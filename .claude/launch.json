@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "monkeyspaw-lan",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "monkeyspaw", "--launch-profile", "lan"],
+      "port": 5014
+    }
+  ]
+}
