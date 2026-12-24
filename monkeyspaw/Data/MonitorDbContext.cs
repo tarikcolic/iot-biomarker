@@ -43,12 +43,15 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
             e.HasOne<Device>().WithMany().HasForeignKey(s => s.DeviceId);
         });
 
-        // MySQL DATETIME has no time zone. Everything is written as UTC, so mark
-        // it UTC on the way back out; otherwise JSON loses the trailing "Z".
+        // Columns are Postgres "timestamp with time zone", and Npgsql refuses to
+        // write a DateTime that is not Kind=Utc. The server writes UTC already, but a
+        // time in a request body may arrive without a "Z" (Unspecified, taken as UTC)
+        // or with an offset (Local): normalise both. Reading back marks Kind=Utc so
+        // JSON keeps the trailing "Z".
         var utc = new ValueConverter<DateTime, DateTime>(
-            v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+            v => ToUtc(v), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
         var utcNullable = new ValueConverter<DateTime?, DateTime?>(
-            v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+            v => v.HasValue ? ToUtc(v.Value) : v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
 
         foreach (var entity in b.Model.GetEntityTypes())
         foreach (var prop in entity.GetProperties())
@@ -57,4 +60,11 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
             else if (prop.ClrType == typeof(DateTime?)) prop.SetValueConverter(utcNullable);
         }
     }
+
+    static DateTime ToUtc(DateTime v) => v.Kind switch
+    {
+        DateTimeKind.Utc => v,
+        DateTimeKind.Local => v.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(v, DateTimeKind.Utc),
+    };
 }

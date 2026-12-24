@@ -1,6 +1,6 @@
 ﻿using System;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -12,42 +12,34 @@ namespace MonkeysPaw.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterDatabase()
-                .Annotation("MySql:CharSet", "utf8mb4");
-
             migrationBuilder.CreateTable(
                 name: "Devices",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    PatientLabel = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ApiKeyHash = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Firmware = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    LastSeen = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    LastRssi = table.Column<int>(type: "int", nullable: true),
-                    MonitoringPaused = table.Column<bool>(type: "tinyint(1)", nullable: false)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    PatientLabel = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    ApiKeyHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Firmware = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
+                    LastSeen = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    LastRssi = table.Column<int>(type: "integer", nullable: true),
+                    MonitoringPaused = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Devices", x => x.Id);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateTable(
                 name: "Baselines",
                 columns: table => new
                 {
-                    DeviceId = table.Column<int>(type: "int", nullable: false),
-                    Metric = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Mean = table.Column<double>(type: "double", nullable: false),
-                    StdDev = table.Column<double>(type: "double", nullable: false),
-                    SampleCount = table.Column<int>(type: "int", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    DeviceId = table.Column<int>(type: "integer", nullable: false),
+                    Metric = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Mean = table.Column<double>(type: "double precision", nullable: false),
+                    StdDev = table.Column<double>(type: "double precision", nullable: false),
+                    SampleCount = table.Column<int>(type: "integer", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -58,26 +50,24 @@ namespace MonkeysPaw.Data.Migrations
                         principalTable: "Devices",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateTable(
                 name: "Readings",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    DeviceId = table.Column<int>(type: "int", nullable: false),
-                    Timestamp = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    ReceivedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    Hr = table.Column<double>(type: "double", nullable: true),
-                    Rmssd = table.Column<double>(type: "double", nullable: true),
-                    Spo2 = table.Column<double>(type: "double", nullable: true),
-                    SkinTempC = table.Column<double>(type: "double", nullable: true),
-                    MotionRms = table.Column<double>(type: "double", nullable: true),
-                    Quality = table.Column<double>(type: "double", nullable: false),
-                    LastError = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4")
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DeviceId = table.Column<int>(type: "integer", nullable: false),
+                    Timestamp = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    ReceivedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Hr = table.Column<double>(type: "double precision", nullable: true),
+                    Rmssd = table.Column<double>(type: "double precision", nullable: true),
+                    Spo2 = table.Column<double>(type: "double precision", nullable: true),
+                    SkinTempC = table.Column<double>(type: "double precision", nullable: true),
+                    MotionRms = table.Column<double>(type: "double precision", nullable: true),
+                    Quality = table.Column<double>(type: "double precision", nullable: false),
+                    LastError = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -88,20 +78,18 @@ namespace MonkeysPaw.Data.Migrations
                         principalTable: "Devices",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateTable(
                 name: "Sessions",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    DeviceId = table.Column<int>(type: "int", nullable: false),
-                    ScenarioLabel = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    StartedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    EndedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DeviceId = table.Column<int>(type: "integer", nullable: false),
+                    ScenarioLabel = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    StartedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    EndedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -112,26 +100,22 @@ namespace MonkeysPaw.Data.Migrations
                         principalTable: "Devices",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateTable(
                 name: "Alerts",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    DeviceId = table.Column<int>(type: "int", nullable: false),
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DeviceId = table.Column<int>(type: "integer", nullable: false),
                     ReadingId = table.Column<long>(type: "bigint", nullable: true),
-                    Type = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Severity = table.Column<string>(type: "varchar(16)", maxLength: 16, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Message = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Value = table.Column<double>(type: "double", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    AcknowledgedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
+                    Type = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: false),
+                    Severity = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Message = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Value = table.Column<double>(type: "double precision", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    AcknowledgedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -148,26 +132,23 @@ namespace MonkeysPaw.Data.Migrations
                         principalTable: "Readings",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.SetNull);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateTable(
                 name: "Classifications",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     ReadingId = table.Column<long>(type: "bigint", nullable: false),
-                    Class = table.Column<string>(type: "varchar(24)", maxLength: 24, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Confidence = table.Column<double>(type: "double", nullable: false),
-                    Message = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    ZHr = table.Column<double>(type: "double", nullable: true),
-                    ZRmssd = table.Column<double>(type: "double", nullable: true),
-                    ZSkinTemp = table.Column<double>(type: "double", nullable: true),
-                    ZMotion = table.Column<double>(type: "double", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    Class = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: false),
+                    Confidence = table.Column<double>(type: "double precision", nullable: false),
+                    Message = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    ZHr = table.Column<double>(type: "double precision", nullable: true),
+                    ZRmssd = table.Column<double>(type: "double precision", nullable: true),
+                    ZSkinTemp = table.Column<double>(type: "double precision", nullable: true),
+                    ZMotion = table.Column<double>(type: "double precision", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -178,8 +159,7 @@ namespace MonkeysPaw.Data.Migrations
                         principalTable: "Readings",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
+                });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Alerts_DeviceId_CreatedAt",

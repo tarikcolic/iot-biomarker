@@ -6,7 +6,7 @@ wearer's baseline, classifies it, checks alert rules, and the dashboard shows th
 
 ```
 IOT/
-├─ monkeyspaw/                ASP.NET Core 10 Web API (EF Core 9 + Pomelo MySQL)
+├─ monkeyspaw/                ASP.NET Core 10 Web API (EF Core 10 + Npgsql PostgreSQL)
 │  ├─ Controllers/            device API, dashboard API
 │  ├─ Services/               Classifier (sec. 9), AlertRules (sec. 10.1), MonitorService
 │  ├─ Data/                   DbContext + migrations (tables from sec. 8)
@@ -17,7 +17,7 @@ IOT/
 ├─ ESP32-Firmware/            Arduino sketch for the ESP32-C3 SuperMini (secrets.h = Wi-Fi, API, key)
 ├─ docs/ESP32_CONNECTIVITY.md how the firmware talks to the API
 ├─ vercel.json                one Vercel project, two services (api + dashboard)
-└─ docker-compose.yml         local MySQL
+└─ docker-compose.yml         local PostgreSQL
 ```
 
 ## Run locally
@@ -130,7 +130,7 @@ Sample requests: [monkeyspaw/monkeyspaw.http](monkeyspaw/monkeyspaw.http).
 
 | Variable | Example | |
 |---|---|---|
-| `DATABASE_URL` | `mysql://avnadmin:…@host:12345/defaultdb?ssl-mode=REQUIRED` | or `ConnectionStrings__MonitorDb` in ADO.NET form |
+| `DATABASE_URL` | `postgresql://postgres.abcd:…@aws-0-us-east-1.pooler.supabase.com:5432/postgres` | or `ConnectionStrings__MonitorDb` in Npgsql form; SSL is on unless the URL says `sslmode=disable` |
 | `Devices__0__PatientLabel` | `Volonter A` | pseudonymous label only |
 | `Devices__0__ApiKey` | 48 random hex chars | same value as `DEVICE_KEY` in the firmware; stored hashed |
 | `Realtime__SignalR` | `false` | set `false` on Vercel (see below) |
@@ -147,9 +147,23 @@ no CORS setup is needed. Vercel has no native .NET runtime; it runs .NET through
 **Container runtime** and **Services**. Both were in Beta in October 2026, on all plans
 including the free Hobby plan.
 
-1. **Database (MySQL).** Vercel does not host MySQL. Create a free *Aiven for MySQL*
-   service (no credit card): https://console.aiven.io → Create service → MySQL → Free plan.
-   Copy the *Service URI* (`mysql://avnadmin:…?ssl-mode=REQUIRED`).
+1. **Database (PostgreSQL).** Vercel does not host databases. Create a free *Supabase*
+   project (no credit card): https://supabase.com → New project.
+   - **Region:** *East US (North Virginia)*, next to Vercel's default `iad1`, or
+     *Central EU (Frankfurt)*, next to `fra1` (see step 7).
+   - **Database password:** use letters and digits only, or URL-encode any symbol in
+     the URL below (`@` → `%40`, `#` → `%23`, ...). Save it; Supabase shows it once.
+   - When the project is ready: **Connect** (top of the dashboard) → **Session pooler**
+     → copy the URI and put your password in place of `[YOUR-PASSWORD]`:
+     `postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
+     Use the *Session pooler*, not *Direct connection*: the direct address is IPv6-only
+     on the free plan, and Vercel's containers may not reach it.
+   - Free-plan limits that matter here: 500 MB of data (one device, one reading a
+     minute, is roughly 150 MB a year) and the project is paused after a week
+     without database activity. The ESP32 keeps it active; if it is ever paused,
+     press *Restore* in the Supabase dashboard.
+   (Aiven's free MySQL, used here before, was retired in November 2026, and TiDB
+   Cloud refused new sign-ups, so the project moved to PostgreSQL in December 2026.)
 2. **Git.** Put this `IOT` folder in a GitHub repository (the `.gitignore` excludes build output).
 3. **Vercel project.** vercel.com → Add New → Project → import the repository. Keep the
    root directory at the repository root (where `vercel.json` is).
@@ -157,14 +171,14 @@ including the free Hobby plan.
    `DATABASE_URL`, `Devices__0__PatientLabel`, `Devices__0__ApiKey`, `Realtime__SignalR=false`.
    Generate the key in PowerShell:
    `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))`
-5. **Deploy.** The first request runs the EF migrations against Aiven automatically.
+5. **Deploy.** The first request creates the tables in Supabase automatically (EF migrations).
 6. **Check:**
    - `https://<project>.vercel.app/api/health` → `{"status":"ok"}`
    - `https://<project>.vercel.app` → the dashboard
    - set `API_BASE` to `https://<project>.vercel.app` and `DEVICE_KEY` to your key in
      `ESP32-Firmware/secrets.h`, upload, and watch the readings arrive
 7. **Region (optional).** Functions run in Washington D.C. (`iad1`) by default. Pick the
-   Aiven region closest to it, or set both to Europe (Settings → Functions → Region → `fra1`).
+   Supabase region closest to it, or set both to Europe (Settings → Functions → Region → `fra1`).
 8. **Deployment Protection.** Make sure the *production* URL is not protected by Vercel
    Authentication (Settings → Deployment Protection), or the ESP32 will get Vercel's
    login page instead of the API.

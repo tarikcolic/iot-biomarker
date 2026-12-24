@@ -1,19 +1,18 @@
-# Local MySQL for development: `docker compose up -d`
+# Local PostgreSQL for development: `docker compose up -d`
 # Matches ConnectionStrings:MonitorDb in monkeyspaw/appsettings.Development.json
 services:
-  mysql:
-    image: mysql:8.4
-    container_name: monkeyspaw-mysql
+  postgres:
+    image: postgres:17
+    container_name: monkeyspaw-postgres
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: monkeyspaw
-      MYSQL_USER: monkeyspaw
-      MYSQL_PASSWORD: monkeyspaw
+      POSTGRES_DB: monkeyspaw
+      POSTGRES_USER: monkeyspaw
+      POSTGRES_PASSWORD: monkeyspaw
     ports:
-      - "3307:3306"
+      - "5433:5432"
     volumes:
-      - monkeyspaw-mysql:/var/lib/mysql
+      - monkeyspaw-postgres:/var/lib/postgresql/data
 
 volumes:
-  monkeyspaw-mysql:
+  monkeyspaw-postgres:

@@ -10,7 +10,7 @@ device side in `ESP32-Firmware/ESP32-Firmware.ino` (settings in `ESP32-Firmware/
 ```
 ESP32-C3 ──Wi-Fi (2.4 GHz, WPA2)──► router / phone hotspot ──Internet──►
    HTTPS POST https://<your-app>.vercel.app/api/device/readings
-      └─► Vercel ──► "api" service (ASP.NET Core container) ──► MySQL (Aiven)
+      └─► Vercel ──► "api" service (ASP.NET Core container) ──► PostgreSQL (Supabase)
                                          ▲
 Doctor's browser ──► "dashboard" service ┘  (polls /api/devices/{id}/live every 15 s)
 ```
@@ -19,7 +19,7 @@ Doctor's browser ──► "dashboard" service ┘  (polls /api/devices/{id}/liv
 sequenceDiagram
     participant D as ESP32
     participant A as API (Vercel)
-    participant DB as MySQL
+    participant DB as PostgreSQL
     participant UI as Dashboard
     loop every 60 s
         D->>D: close 60 s window → HR, RMSSD, SpO₂, skin temp, motion RMS, quality
