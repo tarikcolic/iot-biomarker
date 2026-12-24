@@ -170,7 +170,7 @@ including the free Hobby plan.
 4. **Environment variables** (Project → Settings → Environment Variables, Production):
    `DATABASE_URL`, `Devices__0__PatientLabel`, `Devices__0__ApiKey`, `Realtime__SignalR=false`.
    Generate the key in PowerShell:
-   `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))`
+   `$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString('x2') }) -join ''`
 5. **Deploy.** The first request creates the tables in Supabase automatically (EF migrations).
 6. **Check:**
    - `https://<project>.vercel.app/api/health` → `{"status":"ok"}`

@@ -319,14 +319,17 @@ The sensor task fills `Reading.ts` with `time(nullptr)` if the clock is synced
 | `E_NET` | no connection, DNS or TLS failure |
 | `E_HTTP_400`, `E_HTTP_5XX`, `E_AUTH` | server replies, see §2 |
 
-Each error triggers the 5 s fast blink once and is written into the `error` field of the
-next reading that is uploaded successfully, so it appears in the dashboard's
-"Latest readings" table. LED on GPIO3: 2 × (100 ms on, 100 ms off) after every `200`.
+Each error is written into the `error` field of the next reading that is uploaded
+successfully, so it appears in the dashboard's "Latest readings" table.
+
+LED on GPIO3: only `E_AUTH` (`401`) and `E_HTTP_400` (`400`) trigger the 5 s fast blink;
+the other errors do not blink. 2 × (100 ms on, 100 ms off) follows every `200` from
+`/api/device/readings`; a successful check-in does not blink.
 
 ## 7. Device keys
 
 1. Generate a random key (≥ 16 characters, longer is better), e.g. in PowerShell:
-   `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))`
+   `$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString('x2') }) -join ''`
 2. Put it in `secrets.h` as `DEVICE_KEY`.
 3. Give the API the same key through configuration: locally in
    `appsettings.Development.json` → `Devices`; on Vercel as environment variables
