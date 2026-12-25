@@ -8,3 +8,7 @@ __pycache__/
 
 # ESP32 Wi-Fi password and device key
 ESP32-Firmware/secrets.h
+
+# Python notebook
+.venv/
+.ipynb_checkpoints/

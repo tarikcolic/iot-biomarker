@@ -18,6 +18,7 @@ IOT/
 │  └─ Dockerfile              nginx image for Vercel
 ├─ ESP32-Firmware/            Arduino sketch for the ESP32-C3 SuperMini (secrets.h = Wi-Fi, API, key)
 ├─ docs/ESP32_CONNECTIVITY.md how the firmware talks to the API
+├─ data_analysis/             Python notebook that analyses the CSV export (sample data is simulated)
 ├─ vercel.json                one Vercel project, two services (api + dashboard)
 └─ docker-compose.yml         local PostgreSQL
 ```
@@ -86,6 +87,39 @@ applies migrations on startup. It registers device **Volonter A** with key
    reply (`[API] sent 1: accepted 1 …`); the dashboard shows the reading on its next refresh.
 5. Start a *Mirovanje (rest)* scenario on the dashboard and sit still for 15 minutes to
    build the baseline; classification starts after that.
+
+## Data analysis (Python notebook)
+
+[data_analysis/analiza.ipynb](data_analysis/analiza.ipynb) (in Bosnian) analyses the CSV export:
+statistics per scenario, differences from rest, classification accuracy and alert episodes.
+The included `simulirani_podaci.csv` is simulated, not measured on a person.
+
+The notebook has its own virtual environment. Run these in PowerShell from the repository root.
+
+1. Create the environment (once):
+
+   ```powershell
+   python -m venv data_analysis\.venv
+   ```
+
+2. Install the packages into it (once):
+
+   ```powershell
+   data_analysis\.venv\Scripts\python.exe -m pip install pandas matplotlib scipy jinja2 notebook
+   ```
+
+3. Open the notebook:
+
+   ```powershell
+   data_analysis\.venv\Scripts\python.exe -m notebook data_analysis\analiza.ipynb
+   ```
+
+There is no need to activate the environment. In VS Code, skip step 3: open the notebook and
+choose **Select Kernel → Python Environments → `data_analysis\.venv`**. To remove the
+environment, delete the `data_analysis\.venv` folder; Git ignores it.
+
+For real measurements, put the exported CSV in `data_analysis/`, change `CSV` in the second
+code cell and run all cells.
 
 ## What the dashboard shows
 
