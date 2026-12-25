@@ -4,6 +4,8 @@ ASP.NET Core Web API + HTML/CSS/JS dashboard for the "Nosivi monitor biomarkera"
 The ESP32 uploads one 60 s reading per minute; the API stores it, compares it with the
 wearer's baseline, classifies it, checks alert rules, and the dashboard shows the result.
 
+![System architecture: ESP32 device, ASP.NET Core API, dashboard, PostgreSQL, Python](monkeyspaw/assets/system_architecture.png)
+
 ```
 IOT/
 ├─ monkeyspaw/                ASP.NET Core 10 Web API (EF Core 10 + Npgsql PostgreSQL)
@@ -19,6 +21,37 @@ IOT/
 ├─ vercel.json                one Vercel project, two services (api + dashboard)
 └─ docker-compose.yml         local PostgreSQL
 ```
+
+## The device
+
+The architecture, wiring and state diagrams are labelled in Bosnian, as in the project report.
+
+### Wiring
+
+The pulse sensor, motion sensor and OLED share one I2C bus (SDA = GPIO6, SCL = GPIO7).
+The DS18B20 is on GPIO4 with a 4.7 kΩ pull-up, and the status LED is on GPIO3.
+
+![Wiring diagram of the ESP32-C3 SuperMini with MAX30102, MPU6050, OLED, DS18B20 and status LED](monkeyspaw/assets/wiring_diagram.png)
+
+### Placement on the hand
+
+<img src="monkeyspaw/assets/monitor_placement.png" alt="Sensors on the hand, electronics in a box on the wrist" width="600">
+
+### Finite state machine
+
+<img src="monkeyspaw/assets/fsm_diagram.png" alt="Finite state machine of the device with six states" width="700">
+
+| State | Meaning |
+|---|---|
+| 1 inicijalizacija | start-up: LED test, sensors, OLED |
+| 2 povezivanje | connecting to Wi-Fi, retried every 20 s; readings are buffered |
+| 3 slanje | uploading buffered readings, or a short check-in if there are none |
+| 4 mjerenje | connected, collecting the next 60 s window |
+| 5 pauza | paused from the dashboard; pulse sensor off, check-in every 60 s |
+| 6 greška | upload refused or no reply; retried within 60 s |
+
+The states follow the connection to the server. Sensors are read by a separate FreeRTOS
+task, so unless monitoring is paused, measuring continues in states 2, 3 and 6 too.
 
 ## Run locally
 

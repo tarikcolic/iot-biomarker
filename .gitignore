@@ -6,9 +6,5 @@ obj/
 __pycache__/
 .env*
 
-# Documents
-*.docx
-*.pdf
-
 # ESP32 Wi-Fi password and device key
 ESP32-Firmware/secrets.h
