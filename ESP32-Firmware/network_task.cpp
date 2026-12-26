@@ -111,6 +111,15 @@ static void setClockIfNeeded(time_t serverTime) {
   Serial.println("[TIME] clock set from serverTime");
 }
 
+// The server repeats the same sosId for a few minutes; each one is played once.
+static void playNewSos(uint32_t sosId) {
+  static uint32_t lastPlayedSosId = 0;
+  if (sosId == 0 || sosId == lastPlayedSosId) return;
+  lastPlayedSosId = sosId;
+  Serial.println("[API] SOS from the dashboard");
+  startLedPattern(LED_SOS);
+}
+
 static void applyServerState(const JsonDocument &reply) {
   bool shouldPause = reply["monitoringPaused"] | false;
   if (shouldPause != monitoringPaused) {
@@ -122,6 +131,7 @@ static void applyServerState(const JsonDocument &reply) {
   windowSeconds = constrain(requestedSeconds, MIN_WINDOW_SECONDS, MAX_WINDOW_SECONDS);
 
   setClockIfNeeded(reply["serverTime"] | 0L);
+  playNewSos(reply["sosId"] | 0UL);
 }
 
 static void handleSuccess(const JsonDocument &reply) {
@@ -216,8 +226,10 @@ static void uploadReadings() {
   }
 }
 
-// Tells the server the device is alive and asks whether monitoring is paused.
+// Tells the server the device is alive and asks about pause and SOS.
 static void checkIn() {
+  bool wasOk = networkState == NETWORK_OK || networkState == NETWORK_PAUSED;
+
   JsonDocument request;
   addDeviceInfo(request);
   if (pendingError[0] != '\0') request["error"] = pendingError;
@@ -227,7 +239,9 @@ static void checkIn() {
 
   if (status == HTTP_CODE_OK) {
     handleSuccess(reply);
-    Serial.printf("[API] check-in ok, monitoring %s\n", monitoringPaused ? "paused" : "running");
+    if (!wasOk) {  // not every 5 s, that would flood the log
+      Serial.printf("[API] check-in ok, monitoring %s\n", monitoringPaused ? "paused" : "running");
+    }
   } else {
     handleFailure(status);
   }
@@ -275,16 +289,16 @@ void networkTask(void *) {
 
   bool wifiConnected = false;
   bool ntpStarted    = false;
-  bool checkInNeeded = true;  // after every new Wi-Fi connection
   uint32_t lastWifiAttemptAt = millis();
-  uint32_t nextRequestAt     = 0;
+  uint32_t nextUploadAt      = 0;
+  uint32_t nextCheckInAt     = 0;
 
   for (;;) {
     // 1. Collect a finished reading (this wait also paces the loop)
     Reading reading;
     if (xQueueReceive(readingQueue, &reading, pdMS_TO_TICKS(1000)) == pdTRUE) {
       bufferReading(reading);
-      nextRequestAt = millis();  // send a fresh reading right away
+      nextUploadAt = millis();  // send a fresh reading right away
     }
 
     // 2. Without Wi-Fi, keep buffering and retry the connection
@@ -310,8 +324,8 @@ void networkTask(void *) {
         configTime(0, 0, "pool.ntp.org", "time.google.com");
         ntpStarted = true;
       }
-      checkInNeeded = true;
-      nextRequestAt = millis();
+      nextUploadAt  = millis();
+      nextCheckInAt = millis();
     }
 
     // 4. Talk to the server when it is time
@@ -319,13 +333,18 @@ void networkTask(void *) {
       networkState = NETWORK_URL_NOT_SET;
       continue;
     }
-    if (!hasTimeCome(nextRequestAt)) continue;
+    uint32_t windowMs = (uint32_t)windowSeconds * 1000UL;
+    if (bufferedCount > 0 && hasTimeCome(nextUploadAt)) {
+      uploadReadings();
+      nextUploadAt = millis() + windowMs;
+    } else if (hasTimeCome(nextCheckInAt)) {
+      checkIn();
+    } else {
+      continue;
+    }
 
-    if (bufferedCount > 0)                      uploadReadings();
-    else if (monitoringPaused || checkInNeeded) checkIn();
-    else continue;  // nothing to send until the next window closes
-
-    checkInNeeded = false;
-    nextRequestAt = millis() + (uint32_t)windowSeconds * 1000UL;
+    // Every reply carries pause and SOS, so an upload also counts as a check-in.
+    // A rejected key will not fix itself in 5 s.
+    nextCheckInAt = millis() + (networkState == NETWORK_KEY_REJECTED ? windowMs : CHECK_IN_INTERVAL_MS);
   }
 }

@@ -1,6 +1,6 @@
 // Doctor dashboard. Data flows one way (device → API → here); the only things
-// the doctor changes are pause/resume, scenario labels, alert acknowledgements
-// and the baseline reset.
+// the doctor changes are pause/resume, the SOS signal, scenario labels, alert
+// acknowledgements and the baseline reset.
 (function () {
   const { t, num, time, dateTime, ago, duration, signedZ } = I18N;
   const $ = (id) => document.getElementById(id);
@@ -240,6 +240,12 @@
       renderHeader(); renderMonitoring(); renderState();
     }));
 
+    $("sosButton").addEventListener("click", () => act(async () => {
+      state.device = await API.sendSos(state.deviceId);
+      renderHeader();
+      toast(t(state.device.online ? "sos.sent" : "sos.sentOffline"));
+    }));
+
     $("sessionForm").addEventListener("submit", (e) => {
       e.preventDefault();
       act(async () => {
@@ -385,6 +391,7 @@
 
   function renderHeader() {
     const d = state.device;
+    $("sosButton").disabled = !d;
     if (!d) return;
     const status = d.monitoringPaused && d.online ? "paused" : d.online ? "online" : "offline";
     $("deviceStatus").dataset.state = status;

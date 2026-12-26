@@ -31,3 +31,6 @@ GET {{host}}/api/alerts?deviceId=1&status=open
 
 ### Export for the Python notebook
 GET {{host}}/api/devices/1/export.csv
+
+### Dashboard: send SOS (blinks on the device's LED)
+POST {{host}}/api/devices/1/sos

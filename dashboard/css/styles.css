@@ -128,6 +128,9 @@ button, select, input { font: inherit; color: inherit; }
 .btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
 .btn-icon { width: 34px; padding: 0; }
 .btn-icon svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; }
+.btn-critical { background: var(--critical); border-color: var(--critical); color: #ffffff; }
+.btn-critical:hover { background: var(--critical); filter: brightness(1.08); }
+.btn:disabled { opacity: 0.5; cursor: default; }
 .btn-on-critical { background: #ffffff; color: #8f1f1f; border-color: transparent; }
 .btn-on-critical:hover { background: #ffffff; filter: brightness(0.96); }
 

@@ -23,6 +23,9 @@ public class Device
     public DateTime? LastSeen { get; set; }
     public int? LastRssi { get; set; }
     public bool MonitoringPaused { get; set; }
+
+    /// <summary>Last press of "Send SOS" on the dashboard; the device blinks SOS on its LED.</summary>
+    public DateTime? SosRequestedAt { get; set; }
 }
 
 public class Reading

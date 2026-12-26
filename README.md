@@ -48,7 +48,7 @@ The DS18B20 is on GPIO4 with a 4.7 kΩ pull-up, and the status LED is on GPIO3.
 | 2 povezivanje | connecting to Wi-Fi, retried every 20 s; readings are buffered |
 | 3 slanje | uploading buffered readings, or a short check-in if there are none |
 | 4 mjerenje | connected, collecting the next 60 s window |
-| 5 pauza | paused from the dashboard; pulse sensor off, check-in every 60 s |
+| 5 pauza | paused from the dashboard; pulse sensor off, check-ins continue every 5 s |
 | 6 greška | upload refused or no reply; retried within 60 s |
 
 The states follow the connection to the server. Sensors are read by a separate FreeRTOS
@@ -123,6 +123,8 @@ code cell and run all cells.
 
 ## What the dashboard shows
 
+- **Pošalji SOS / Send SOS:** button in the top bar; the device's LED blinks SOS in Morse
+  code 3 times (~20 s), starting within about 5 s.
 - **Critical banner:** red, at the top, stays until someone presses *Potvrdi / Acknowledge*.
 - **Current state:** the class of the latest reading (Mirovanje, Stres, Toplotno
   opterećenje, Fizički napor, Nizak kvalitet, Neklasificirano), a sentence saying *why*,
@@ -131,7 +133,7 @@ code cell and run all cells.
 - **Trends (1 h / 6 h / 24 h):** a per-minute classification strip plus one chart per
   signal. Each chart has the baseline ±1σ band, the alert thresholds, and low-quality
   windows as hollow dots.
-- **Monitoring:** pause/resume; the device picks it up within 60 s.
+- **Monitoring:** pause/resume; the device picks it up within about 5 s.
 - **Alerts:** open and recent alerts, acknowledge.
 - **Validation scenarios:** start/end a labelled scenario (section 11). Every past
   scenario shows its class distribution and the % classified as expected.
@@ -173,8 +175,8 @@ Device (header `X-Device-Key`), contract in [docs/ESP32_CONNECTIVITY.md](docs/ES
 
 | Method | Path | |
 |---|---|---|
-| POST | `/api/device/readings` | 1–30 readings; reply carries `monitoringPaused` |
-| POST | `/api/device/checkin` | heartbeat while paused |
+| POST | `/api/device/readings` | 1–30 readings; reply carries `monitoringPaused` and `sosId` |
+| POST | `/api/device/checkin` | heartbeat every 5 s, same reply |
 
 Dashboard (no login, per section 8 of the document):
 
@@ -183,6 +185,7 @@ Dashboard (no login, per section 8 of the document):
 | GET | `/api/devices` | devices + online status |
 | GET | `/api/devices/{id}/live?hours=6` / `?afterId=…` | readings, open alerts, baseline, active scenario |
 | PUT | `/api/devices/{id}/monitoring` | `{ "paused": true }` |
+| POST | `/api/devices/{id}/sos` | blink SOS on the device's LED |
 | GET/DELETE | `/api/devices/{id}/baseline` | read / reset |
 | GET/POST | `/api/devices/{id}/sessions` | list / start `{ "scenarioLabel": "rest" }` |
 | POST | `/api/sessions/{id}/end` | end scenario |
@@ -274,9 +277,10 @@ billed as provisioned memory for as long as the tab is open. Polling one small
 endpoint every 15 s costs nothing noticeable. On an always-on host (Azure App
 Service, Render, Railway) leave it `true` for instant push.
 
-Free Hobby budget for one device and one dashboard tab open all day: about 1,440 device calls
-+ 5,760 polls/day ≈ 220k invocations/month (limit 1M); active CPU and memory stay well
-under the 4 h / 360 GB-h limits because each request takes milliseconds.
+Free Hobby budget for one device and one dashboard tab open all day: up to 17,280 device calls
+(one every 5 s) + 5,760 polls/day ≈ 690k invocations/month (limit 1M). Keep an eye on the
+4 h active CPU / 360 GB-h memory limits if the device runs around the clock; a larger
+`CHECK_IN_INTERVAL_MS` in `ESP32-Firmware/settings.h` lowers all three, but SOS arrives later.
 
 **If the Beta services give you trouble:** the same `monkeyspaw/Dockerfile` runs as-is
 on Render, Railway or Azure Container Apps. Keep the dashboard on Vercel as a plain

@@ -26,6 +26,7 @@
       return request("GET", `/api/devices/${id}/live?${q}`);
     },
     setMonitoring: (id, paused) => request("PUT", `/api/devices/${id}/monitoring`, { paused }),
+    sendSos: (id) => request("POST", `/api/devices/${id}/sos`),
     sessions: (id) => request("GET", `/api/devices/${id}/sessions?limit=12`),
     startSession: (id, scenarioLabel) => request("POST", `/api/devices/${id}/sessions`, { scenarioLabel }),
     endSession: (sessionId) => request("POST", `/api/sessions/${sessionId}/end`),

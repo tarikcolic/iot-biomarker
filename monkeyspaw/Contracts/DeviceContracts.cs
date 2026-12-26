@@ -40,11 +40,15 @@ public class DeviceCheckinRequest
     public string? Error { get; set; }
 }
 
-/// <summary>Every device call gets this back. The device obeys MonitoringPaused.</summary>
+/// <summary>
+/// Every device call gets this back. The device obeys MonitoringPaused and blinks SOS
+/// once for every new SosId (0 = no recent SOS).
+/// </summary>
 public record DeviceResponse(
     int Accepted,
     int Duplicates,
     int Rejected,
     bool MonitoringPaused,
     int IntervalS,
-    long ServerTime);
+    long ServerTime,
+    long SosId);

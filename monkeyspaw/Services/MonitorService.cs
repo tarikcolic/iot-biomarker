@@ -24,6 +24,9 @@ public class MonitorService(
     readonly ClassificationOptions _cls = classification.Value;
     readonly AlertOptions _alert = alerts.Value;
 
+    /// <summary>An SOS the device did not fetch in this time is dropped, so it does not start blinking much later.</summary>
+    static readonly TimeSpan SosLifetime = TimeSpan.FromMinutes(5);
+
     static long _lastOfflineCheckTicks;
 
     DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -116,7 +119,12 @@ public class MonitorService(
 
     DeviceResponse Response(Device device, int accepted, int duplicates, int rejected) => new(
         accepted, duplicates, rejected, device.MonitoringPaused, _mon.ReadingIntervalSeconds,
-        new DateTimeOffset(Now).ToUnixTimeSeconds());
+        new DateTimeOffset(Now).ToUnixTimeSeconds(), SosId(device));
+
+    // The request time doubles as its id. It is repeated in every reply until it expires,
+    // so a lost reply does not lose the SOS; the device ignores an id it has already played.
+    long SosId(Device device) =>
+        device.SosRequestedAt is { } at && Now - at < SosLifetime ? new DateTimeOffset(at).ToUnixTimeSeconds() : 0;
 
     DateTime? ResolveTimestamp(DeviceReading r, DateTime now)
     {

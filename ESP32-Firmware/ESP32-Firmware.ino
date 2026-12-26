@@ -7,7 +7,8 @@
   HR, RMSSD, SpO2, skin temperature, motion RMS and signal quality, and POSTs it
   to the API (contract: docs/ESP32_CONNECTIVITY.md). Readings that cannot be sent
   (no Wi-Fi, server down) are buffered, up to 30, and sent later with their
-  original timestamps. Pause/resume from the dashboard arrives in each reply.
+  original timestamps. In between it checks in every 5 s; pause/resume and SOS from
+  the dashboard arrive in each reply.
 
   Settings: Wi-Fi, API address and device key are in secrets.h (same folder).
 
@@ -22,7 +23,8 @@
   Serial Monitor: 115200 baud
 
   LED (GPIO3): short flash on every heartbeat; 2 quick blinks = reading stored
-  by the server; fast blinking for 5 s = upload refused (bad key / bad data).
+  by the server; fast blinking for 5 s = upload refused (bad key / bad data);
+  Morse SOS (3 times, ~20 s) = "Send SOS" pressed on the dashboard.
 
   Where to find what:
     settings.h            pins, thresholds, timeouts

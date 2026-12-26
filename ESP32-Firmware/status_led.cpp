@@ -8,6 +8,14 @@ static const uint32_t OK_PATTERN_MS    = 400;
 static const uint32_t ERROR_BLINK_MS   = 50;   // 10 Hz for 5 s
 static const uint32_t ERROR_PATTERN_MS = 5000;
 
+// SOS in Morse code, one character per time unit: dot = 1 unit on, dash = 3 on,
+// 1 off inside a letter, 3 off between letters, 7 off before the repeat.
+static const char     SOS_UNITS[]    = "10101" "000" "11101110111" "000" "10101" "0000000";
+static const uint32_t SOS_UNIT_COUNT = sizeof(SOS_UNITS) - 1;
+static const uint32_t SOS_UNIT_MS    = 200;
+static const uint32_t SOS_REPEATS    = 3;
+static const uint32_t SOS_PATTERN_MS = SOS_REPEATS * SOS_UNIT_COUNT * SOS_UNIT_MS;
+
 // Set by networkTask, played by sensorTask
 static volatile uint8_t  currentPattern   = LED_NONE;
 static volatile uint32_t patternStartedAt = 0;
@@ -25,6 +33,7 @@ void setupLed() {
 }
 
 void startLedPattern(LedPattern pattern) {
+  if (currentPattern == LED_SOS && pattern != LED_SOS) return;
   patternStartedAt = millis();
   currentPattern = pattern;
 }
@@ -48,6 +57,9 @@ void updateLed() {
   } else if (currentPattern == LED_UPLOAD_ERROR) {
     if (elapsedMs >= ERROR_PATTERN_MS) currentPattern = LED_NONE;
     else                               ledOn = isBlinkOn(elapsedMs, ERROR_BLINK_MS);
+  } else if (currentPattern == LED_SOS) {
+    if (elapsedMs >= SOS_PATTERN_MS) currentPattern = LED_NONE;
+    else                             ledOn = SOS_UNITS[(elapsedMs / SOS_UNIT_MS) % SOS_UNIT_COUNT] == '1';
   }
 
   // Heartbeat flashes show only when no pattern is playing

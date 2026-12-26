@@ -79,6 +79,17 @@ public class DevicesController(
         return dto;
     }
 
+    /// <summary>Blink SOS on the device's LED. The device learns it from the response to its next call.</summary>
+    [HttpPost("{id:int}/sos")]
+    public async Task<ActionResult<DeviceDto>> SendSos(int id)
+    {
+        var device = await db.Devices.FindAsync(id);
+        if (device is null) return NotFound();
+        device.SosRequestedAt = Now;
+        await db.SaveChangesAsync();
+        return device.ToDto(Now, OfflineAfter);
+    }
+
     [HttpGet("{id:int}/baseline")]
     public Task<BaselineDto> Baseline(int id) => monitor.GetBaselineAsync(id);
 

@@ -1,7 +1,7 @@
 # ESP32 ↔ API contract
 
 How the ESP32-C3 SuperMini gets one 60-second reading to the ASP.NET Core API,
-and how it learns that the doctor paused monitoring. The backend side is in
+and how it learns that the doctor paused monitoring or sent an SOS. The backend side is in
 `monkeyspaw/Controllers/DeviceApiController.cs`, the device side in
 `ESP32-Firmware/ESP32-Firmware.ino` (settings in `ESP32-Firmware/secrets.h`). How to run both is in the [README](../README.md).
 
@@ -23,12 +23,17 @@ sequenceDiagram
     UI->>A: GET /api/devices/1/live?afterId=…
     A-->>UI: new readings, open alerts, baseline, active scenario
     UI->>A: PUT /api/devices/1/monitoring {paused:true}
-    Note over D,A: the device sees the pause in the reply to its next POST
+    UI->>A: POST /api/devices/1/sos
+    loop every 5 s
+        D->>A: POST /api/device/checkin
+        A-->>D: 200 {monitoringPaused, sosId}
+    end
+    Note over D,A: the device sees the pause or SOS in the reply to its next POST
 ```
 
 **Why plain HTTPS POST, not MQTT or WebSockets:** the document asks for one
-reading per minute and pause/resume "in the reply to the next POST". A single
-request per minute is simple to make reliable, passes through any network
+reading per minute and pause/resume "in the reply to the next POST". Short
+requests are simple to make reliable, passes through any network
 (campus Wi-Fi, phone hotspot), and fits a serverless host. MQTT would need an
 always-on broker and subscriber, which Vercel does not run.
 
@@ -81,13 +86,18 @@ Body: normally one reading; after a Wi-Fi outage, up to 30 buffered readings, ol
 Response `200 OK`:
 
 ```json
-{ "accepted": 1, "duplicates": 0, "rejected": 0, "monitoringPaused": false, "intervalS": 60, "serverTime": 1761400862 }
+{ "accepted": 1, "duplicates": 0, "rejected": 0, "monitoringPaused": false, "intervalS": 60, "serverTime": 1761400862, "sosId": 0 }
 ```
+
+`sosId` is the time (Unix seconds) of the last press of *Pošalji SOS*, or `0` if there was none in
+the last 5 minutes. The server repeats it in every reply, so a lost reply does not lose the SOS;
+the device blinks SOS once per new `sosId`.
 
 ### `POST /api/device/checkin`
 
-Sent when there are no buffered readings to upload: right after Wi-Fi connects, and every
-60 s **while monitoring is paused** (no measuring). Same header, optional body
+Sent right after Wi-Fi connects and then 5 s after the previous request
+(`CHECK_IN_INTERVAL_MS`), also while monitoring is paused; after a `401`, only once per
+interval. Same header, optional body
 `{ "fw": "1.0.0", "rssi": -61, "error": null }`, same response shape. It keeps the device
 "online" on the dashboard, and `monitoringPaused: false` tells it to resume. If readings
 are still buffered when the pause starts, they are uploaded first.
@@ -96,7 +106,7 @@ are still buffered when the pause starts, they are uploaded first.
 
 | Result | Meaning | Firmware action |
 |---|---|---|
-| `200` | stored | remove the sent readings from the buffer, LED 2× quick blink, apply `monitoringPaused`, adopt `intervalS` (limited to 10–600 s) |
+| `200` | stored | remove the sent readings from the buffer, LED 2× quick blink, apply `monitoringPaused` and `sosId`, adopt `intervalS` (limited to 10–600 s) |
 | `400` | batch malformed (invalid JSON, 0 or > 30 readings) | drop the batch (retrying will not help), fast-blink 5 s, set error `E_HTTP_400` |
 | `401` | wrong/missing key | keep buffering, fast-blink 5 s, set error `E_AUTH`, show "KEY?" on the OLED |
 | any other status, timeout, DNS/TLS failure | server or network problem | keep the readings in the buffer, retry with the next reading, at most one interval later. No blink |
@@ -127,6 +137,7 @@ check-in succeeds first, the network error is only written to the API log.
 LED on GPIO3: only `E_AUTH` (`401`) and `E_HTTP_400` (`400`) trigger the 5 s fast blink;
 the other errors do not blink. 2 × (100 ms on, 100 ms off) follows every `200` from
 `/api/device/readings`; a successful check-in does not blink. A single short flash is a heartbeat.
+A new `sosId` plays SOS in Morse code 3 times (~20 s); the other patterns do not interrupt it.
 
 ## 4. Wi-Fi, time, TLS
 
